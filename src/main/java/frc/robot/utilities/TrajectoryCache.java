@@ -6,7 +6,15 @@ package frc.robot.utilities;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
+
+import org.wpilib.datalog.DataLog;
+import org.wpilib.datalog.StructLogEntry;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.system.DataLogManager;
+import org.wpilib.telemetry.Telemetry;
+import org.wpilib.telemetry.TelemetryTable;
 
 import choreo.Choreo;
 import choreo.trajectory.SwerveSample;
@@ -81,9 +89,25 @@ import frc.robot.Constants.FieldConstants;
      * the trajectory cache with the enum as the key
      */
     public void cacheTrajectory(TrajectoryName trajectoryLoad){
+        TelemetryTable dashboard = Telemetry.getTable("TrajectoryCache");
+        //DataLog log = DataLogManager.getLog();
+
         Optional<Trajectory<SwerveSample>> traj = Choreo.loadTrajectory(trajectoryLoad.trajFileName);
         if(traj.isPresent()){
             cache.put(trajectoryLoad, traj.get());
+
+            // Write the trajectory to the log file
+//            StructLogEntry<Trajectory<SwerveSample>> dLogTraj = StructLogEntry.create(log, "/DrivePathFollower/curPose2d", traj.get().struct);
+//            SwerveSample[] samp = traj.get().samples().toArray(new SwerveSample[0]);
+//            dashboard.log(trajectoryLoad.name(), samp);
+
+            // This works, but it slows down AdvantageScope a lot (hard to scroll list of parameters)
+            ArrayList<Pose2d> poseArray = new ArrayList<>();
+            for (SwerveSample samp : traj.get().samples()) {
+                poseArray.add(samp.getPose());
+            }
+            Pose2d[] poses = poseArray.toArray(new Pose2d[0]);            
+            dashboard.log(trajectoryLoad.name(), poses);
         }
         else{
             RobotPreferences.recordStickyFaults("Trajectory-CacheTrajectory-" + trajectoryLoad.trajFileName +"-not-loaded");
